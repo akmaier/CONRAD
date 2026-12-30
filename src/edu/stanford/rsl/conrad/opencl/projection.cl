@@ -19,7 +19,7 @@
 /**
  * draws a horizontal line into the buffer
  */
-private void drawSpan(global float * buffer, int width, int x1, int x2, int y, int id){
+void drawSpan(global float * buffer, int width, int x1, int x2, int y, int id){
 	if (x1 > x2){
 	   int temp = x1;
 	   x1=x2;
@@ -33,14 +33,14 @@ private void drawSpan(global float * buffer, int width, int x1, int x2, int y, i
 /**
  * draws a point into a buffer
  */
-private void drawPoint(global float * buffer, int width, int x, int y, int id){
+void drawPoint(global float * buffer, int width, int x, int y, int id){
 	buffer[(y*width)+x] = id;
 }
 
 /**
  * draws three points into a buffer
  */ 
-private void drawPoints(global float * buffer, int width, int x1, int y1, int x2, int y2, int x3, int y3, int id){
+void drawPoints(global float * buffer, int width, int x1, int y1, int x2, int y2, int x3, int y3, int id){
 	drawPoint(buffer, width, x1, y1, id);
 	drawPoint(buffer, width, x2, y2, id);
 	drawPoint(buffer, width, x3, y3, id);
@@ -53,7 +53,7 @@ private void drawPoints(global float * buffer, int width, int x1, int y1, int x2
  * edge1.z = x2
  * edge1.w = y2
  */
-private void drawSpans(global float * buffer, int width, float4 edge1, float4 edge2, int id){
+void drawSpans(global float * buffer, int width, float4 edge1, float4 edge2, int id){
 	
 	
 	// calculate difference between the y coordinates
@@ -100,7 +100,7 @@ private void drawSpans(global float * buffer, int width, float4 edge1, float4 ed
 	}
 }
 
-private void drawTriangle(global float * buffer, int width, float x1, float y1, float x2, float y2, float x3, float y3, int id){
+void drawTriangle(global float * buffer, int width, float x1, float y1, float x2, float y2, float x3, float y3, int id){
 	float4 edge1 = (float4){x1, y1, x2, y2};
 	if (y1 > y2) edge1 = (float4){x2, y2, x1, y1};
 	float4 edge2 = (float4){x2, y2, x3, y3};
@@ -133,20 +133,20 @@ private void drawTriangle(global float * buffer, int width, float x1, float y1, 
 	 
 }
 
-private int getCoordinate(int x, int y, int gridWidth){
+int getCoordinate(int x, int y, int gridWidth){
 	return ((y*gridWidth)+x)*3;
 }
 
 
-private float getIndexX(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexX(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[((y*gridWidth)+x)*3];
 }
 
-private float getIndexY(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexY(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[((y*gridWidth)+x)*3+1];
 }
 
-private float getIndexZ(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexZ(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[((y*gridWidth)+x)*3+2];
 }
 
@@ -199,7 +199,7 @@ void getSemaphor(volatile global int * semaphor) {
 /**
  * draws a horizontal line into the buffer
  */
-private void drawSpanZBuffer(global float * buffer, global int * zBuffer, int width, int x1, float z1, int x2, float z2, int y, int id){
+void drawSpanZBuffer(global float * buffer, global int * zBuffer, int width, int x1, float z1, int x2, float z2, int y, int id){
 	if (x1 > x2){
 	   int temp = x1;
 	   x1=x2;
@@ -232,7 +232,7 @@ private void drawSpanZBuffer(global float * buffer, global int * zBuffer, int wi
  * edge1.s6 = z2
  * edge1.s7 = 0
  */
-private void drawSpansZBuffer(global float * buffer, global int * zBuffer, int width, float8 edge1, float8 edge2, int id){
+void drawSpansZBuffer(global float * buffer, global int * zBuffer, int width, float8 edge1, float8 edge2, int id){
 	// calculate difference between the y coordinates
 	// of the first edge and return if 0
 	float e1ydiff = (float)(edge1.s5 - edge1.s1);
@@ -277,7 +277,7 @@ private void drawSpansZBuffer(global float * buffer, global int * zBuffer, int w
 	}
 }
 
-private void drawTriangleZBuffer(global float * buffer, global int * zBuffer, int width, int x1, int y1, float z1, int x2, int y2, float z2, int x3, int y3, float z3, int id){
+void drawTriangleZBuffer(global float * buffer, global int * zBuffer, int width, int x1, int y1, float z1, int x2, int y2, float z2, int x3, int y3, float z3, int id){
 	float8 edge1 = (float8){x1, y1, z1, 0.0f, x2, y2, z2, 0.0f};
 	if (y1 > y2) edge1 = (float8){x2, y2, z2, 0.0f, x1, y1, z1, 0.0f};
 	float8 edge2 = (float8){x2, y2, z2, 0.0f, x3, y3, z3, 0.0f};
@@ -346,7 +346,7 @@ kernel void drawTrianglesZBuffer(global float* coordinateBuffer, global float* s
 	id);
 }
 
-private float clipTriangle(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x, float y){
+float clipTriangle(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x, float y){
 	float2 v0 = (float2){x2-x1, y2-y1};
 	float2 v1 = (float2){x3-x1, y3-y1};
 	float2 v2 = (float2){x-x1, y-y1};

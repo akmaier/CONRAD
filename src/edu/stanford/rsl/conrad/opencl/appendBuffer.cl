@@ -23,19 +23,19 @@
 #define EPSILON2 0.0f
 #define DEPTHSAMPLING 1000.0f
 
-private float getIndexX(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexX(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[((y*gridWidth)+x)*3];
 }
 
-private float getIndexY(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexY(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[(((y*gridWidth)+x)*3)+1];
 }
 
-private float getIndexZ(global float * coordinateBuffer, int x, int y, int gridWidth){
+float getIndexZ(global float * coordinateBuffer, int x, int y, int gridWidth){
 	return  coordinateBuffer[(((y*gridWidth)+x)*3)+2];
 }
 
-private void putAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x, int y, float currentZ, int id){
+void putAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x, int y, float currentZ, int id){
 	// get the next writeable element in the appendBuffer:
 	//int appendBufferLocation = appendBufferPointer[0]++;
 	// get the last written element from the pixelCoutner and store the new position:
@@ -59,7 +59,7 @@ private void putAppendBufferLocal(local int * appendBuffer, local int * appendBu
  * compute depth values from -2,147 to 2,147 meters. This should be sufficiently accurate for most
  * medical imaging tasks.
  */
-private void drawSpanAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x1, float z1, int x2, float z2, int y, int id){
+void drawSpanAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x1, float z1, int x2, float z2, int y, int id){
 	if (x1 == x2){
 		//putAppendBufferLocal(appendBuffer, appendBufferPointer, width, x1, y, z1, id);
 		return;
@@ -81,7 +81,7 @@ private void drawSpanAppendBufferLocal(local int * appendBuffer, local int * app
 	}
 }
 
-private void putAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x, int y, float currentZ, int id, int flag){
+void putAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x, int y, float currentZ, int id, int flag){
 	// get the next writeable element in the appendBuffer:
 	int appendBufferLocation = atom_inc(&appendBufferPointer[0]);
 	//int appendBufferLocation = appendBufferPointer[0]++;
@@ -104,7 +104,7 @@ private void putAppendBufferGlobal(global int * appendBuffer, global int * appen
  * compute depth values from -2,147 to 2,147 meters. This should be sufficiently accurate for most
  * medical imaging tasks.
  */
-private void drawSpanAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x1, float z1, int id1, int x2, float z2, int id2, int y, int id){
+void drawSpanAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x1, float z1, int id1, int x2, float z2, int id2, int y, int id){
 	if (x1 == x2) {
 		//putAppendBufferGlobal(appendBuffer, appendBufferPointer, pixelCounter, width, x1, y, z1, id);
 		return;
@@ -146,7 +146,7 @@ private void drawSpanAppendBufferGlobal(global int * appendBuffer, global int * 
  * edge1.s6 = z2
  * edge1.s7 = internal u,v
  */
-private void drawSpansAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, float8 edge1, float8 edge2, int id, int gridWidth){
+void drawSpansAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, float8 edge1, float8 edge2, int id, int gridWidth){
 	// calculate difference between the y coordinates
 	// of the first edge and return if 0
 	float e1ydiff = (float)(edge1.s5 - edge1.s1);
@@ -217,7 +217,7 @@ private void drawSpansAppendBufferGlobal(global int * appendBuffer, global int *
  * edge1.s6 = z2
  * edge1.s7 = 0
  */
-private void drawSpansAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, float8 edge1, float8 edge2, int id){
+void drawSpansAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, float8 edge1, float8 edge2, int id){
 	// calculate difference between the y coordinates
 	// of the first edge and return if 0
 	float e1ydiff = (float)(edge1.s5 - edge1.s1);
@@ -263,7 +263,7 @@ private void drawSpansAppendBufferLocal(local int * appendBuffer, local int * ap
 }
 
 
-private void drawTriangleAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x1, 
+void drawTriangleAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int x1, 
                                       int y1, float z1, int idu1, int idv1, int x2, int y2, float z2, int idu2, int idv2, int x3, int y3, float z3, int idu3, int idv3, int id, int gridWidth){
 	float8 edge1 = (float8){x1, y1, z1, idu1, x2, y2, z2, idu2};
 	float8 edge2 = (float8){x2, y2, z2, idu2, x3, y3, z3, idu3};
@@ -315,7 +315,7 @@ private void drawTriangleAppendBufferGlobal(global int * appendBuffer, global in
 }
 
 
-private void drawTriangleAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x1, 
+void drawTriangleAppendBufferLocal(local int * appendBuffer, local int * appendBufferPointer, int width, int x1, 
                                       int y1, float z1, int x2, int y2, float z2, int x3, int y3, float z3, int id){
 	float8 edge1 = (float8){x1, y1, z1, 0.0f, x2, y2, z2, 0.0f};
 	if (y1 > y2) edge1 = (float8){x2, y2, z2, 0.0f, x1, y1, z1, 0.0f};

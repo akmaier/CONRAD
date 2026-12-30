@@ -4,7 +4,7 @@
 	
 	
 		
-	private void getWeights(float t, float* revan){
+	void getWeights(float t, float* revan){
 		float index = floor(t);
 		float alpha = t - index;
 		float oneAlpha = 1.0f - alpha;
@@ -18,7 +18,7 @@
 		
 	}
 	
-	private float4 getWeights4(float t){
+	float4 getWeights4(float t){
 		float4 revan;
 		float index = floor(t);
 		float alpha = t - index;

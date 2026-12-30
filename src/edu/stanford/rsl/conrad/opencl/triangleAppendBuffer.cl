@@ -27,19 +27,19 @@
 #define TRIANGLEEPSILON 0.0001f
 
 // u,v in range is must be checked by caller (done in drawTrianglesAppendBufferGlobal)
-private float getIndexX(global float * coordinateBuffer, int u, int v, int gridWidth){
+float getIndexX(global float * coordinateBuffer, int u, int v, int gridWidth){
 	return  coordinateBuffer[((v*gridWidth)+u)*3];
 }
 
-private float getIndexY(global float * coordinateBuffer, int u, int v, int gridWidth){
+float getIndexY(global float * coordinateBuffer, int u, int v, int gridWidth){
 	return  coordinateBuffer[(((v*gridWidth)+u)*3)+1];
 }
 
-private float getIndexZ(global float * coordinateBuffer, int u, int v, int gridWidth){
+float getIndexZ(global float * coordinateBuffer, int u, int v, int gridWidth){
 	return  coordinateBuffer[(((v*gridWidth)+u)*3)+2];
 }
 
-private void putAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int height, int x, int y, float currentZ, int id, int flag){
+void putAppendBufferGlobal(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int height, int x, int y, float currentZ, int id, int flag){
 	//printf("AppBuffIn: %d, %d, %d\n", width, x, y);
 	if (x >= width || y >= height || x < 0 || y < 0) { // check high & low limits
 		return;
@@ -56,7 +56,7 @@ private void putAppendBufferGlobal(global int * appendBuffer, global int * appen
 	appendBuffer[(appendBufferLocation)*3+2] = id*4 + flag;					// current ID	
 }
 
-private bool isTrianglePart(float2 v0, float2 v1, float2 p, float x, float y){
+bool isTrianglePart(float2 v0, float2 v1, float2 p, float x, float y){
 	float2 v2 = (float2){x-p.x,y-p.y};
 	
 	float dot00  = dot(v0, v0);
@@ -72,7 +72,7 @@ private bool isTrianglePart(float2 v0, float2 v1, float2 p, float x, float y){
 	return (u >= -TRIANGLEEPSILON) && (v >= -TRIANGLEEPSILON) && (u + v <= 1+TRIANGLEEPSILON);
 }
 
-private float computeDepth(float2 v0, float2 v1, float2 p, float x, float y, float z1, float z2, float z3){
+float computeDepth(float2 v0, float2 v1, float2 p, float x, float y, float z1, float z2, float z3){
 	float2 v2 = (float2){x-p.x,y-p.y};
 	
 	float dot00  = dot(v0, v0);
@@ -102,7 +102,7 @@ private float computeDepth(float2 v0, float2 v1, float2 p, float x, float y, flo
 }
 
 
-private void drawTriangleAppendBufferSimple(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int height, float x1, 
+void drawTriangleAppendBufferSimple(global int * appendBuffer, global int * appendBufferPointer, global int * pixelCounter, int width, int height, float x1, 
         float y1, float z1, int idu1, int idv1, float x2, float y2, float z2, int idu2, int idv2, float x3, float y3, float z3, int idu3, int idv3, int id){
 	//float8 edge1 = (float8){x1, y1, z1, idu1, x2, y2, z2, idu2};
 	//float8 edge2 = (float8){x2, y2, z2, idu2, x3, y3, z3, idu3};
