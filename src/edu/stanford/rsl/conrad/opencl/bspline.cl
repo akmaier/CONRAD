@@ -96,6 +96,9 @@
 		}
 	}
 	
+	// Time variant kernels: timeSplines is the number of states n + 4. The control points hold n + 2 states, as
+	// one extrapolated state is added on both ends (see TimeVariantSurfaceBSpline.getTimePaddedControlPoints).
+	// The time interval [0,1] is mapped linearly to the original states 0 to n-1.
 	kernel void evaluate3D(global const float* controlPoints, global const float * samplingValues, global float* outputBuffer, int numKnotsU, int numKnotsV, int timeSplines, int numElements) {
 		// get index into global data array
         int iGID = get_global_id(0);
@@ -106,13 +109,13 @@
         
 		float internalU = ((samplingValues[(iGID*3)] * numKnotsU) -3.0f);
 		float internalV = ((samplingValues[(iGID*3)+1] * numKnotsV) -3.0f);
-		float internalTime = ((samplingValues[(iGID*3)+2] * timeSplines) -3.0f);
+		float internalTime = (clamp(samplingValues[(iGID*3)+2], 0.0f, 1.0f) * (timeSplines - 5));
 		float stepU = internalU - floor(internalU);
 		float stepV = internalV - floor(internalV);
 		float stepT = internalTime - floor(internalTime);
 		int numControlPointsU = numKnotsU - 4;
 		int numControlPointsV = numKnotsV - 4;
-		int numControlPointsT = timeSplines - 4;
+		int numControlPointsT = timeSplines - 2;
 		
 		float4 weightsU = getWeights4(stepU);
 		float4 weightsV = getWeights4(stepV);
@@ -166,13 +169,13 @@
         
 		float internalU = ((samplingValues[(iGID*3)] * numKnotsU) -3.0f);
 		float internalV = ((samplingValues[(iGID*3)+1] * numKnotsV) -3.0f);
-		float internalTime = ((samplingValues[(iGID*3)+2] * timeSplines) -3.0f);
+		float internalTime = (clamp(samplingValues[(iGID*3)+2], 0.0f, 1.0f) * (timeSplines - 5));
 		float stepU = internalU - floor(internalU);
 		float stepV = internalV - floor(internalV);
 		float stepT = internalTime - floor(internalTime);
 		int numControlPointsU = numKnotsU - 4;
 		int numControlPointsV = numKnotsV - 4;
-		int numControlPointsT = timeSplines - 4;
+		int numControlPointsT = timeSplines - 2;
 		
 		float4 weightsU = getWeights4(stepU);
 		float4 weightsV = getWeights4(stepV);
@@ -222,9 +225,9 @@
         
 		float internalU = ((samplingValues[(iGID*3)] * numKnotsU) -2.0f);
 		float internalV = ((samplingValues[(iGID*3)+1] * numKnotsV) -2.0f);
-		float internalT = ((samplingValues[(iGID*3)+2] * timeSplines) -3.0f);
+		float internalT = (clamp(samplingValues[(iGID*3)+2], 0.0f, 1.0f) * (timeSplines - 5));
 		
-		int numControlPointsT = timeSplines - 4;
+		int numControlPointsT = timeSplines - 2;
 		
 		float4 coordGrid = (float4){internalV, internalU, internalT, 0.0f};
 		float4 index = floor (coordGrid);
@@ -286,7 +289,7 @@
         
 		float internalU = ((samplingValues[(iGID*3)] * numKnotsU) -2.0f);
 		float internalV = ((samplingValues[(iGID*3)+1] * numKnotsV) -2.0f);
-		float internalT = ((samplingValues[(iGID*3)+2] * timeSplines) -2.0f);
+		float internalT = ((clamp(samplingValues[(iGID*3)+2], 0.0f, 1.0f) * (timeSplines - 5)) +1.0f);
 		
 		
 		float4 coordGrid = (float4){internalV, internalU, internalT, 0.0f};

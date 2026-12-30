@@ -185,22 +185,86 @@ public class TimeVariantSurfaceBSpline extends AbstractSurface {
 	}
 
 	public PointND evaluate(double u, double v, double t){
+		return new PointND(evaluateStates(u, v, t));
+	}
+
+	/**
+	 * Evaluates the surface point (u,v) at time t by blending the states of the spline.
+	 */
+	protected double [] evaluateStates(double u, double v, double t){
 		double [] p = new double [timeVariantShapes.get(0).getControlPoints().get(0).getDimension()];
-
-		double internal = ((t * timeSpline.getKnots().length) -3.0);
-		int numPts = timeSpline.getControlPoints().size();
-		double step = internal- Math.floor(internal);
-
-		//System.out.println(u + " " + internal);
-		double [] weights = UniformCubicBSpline.getWeights(step);
-		for (int i=0;i<4;i++){
-			double [] loc = (internal+i < 0)? ((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v).getCoordinates(): (internal+i>=numPts)? ((SurfaceBSpline)timeVariantShapes.get(numPts-1)).evaluate(u, v).getCoordinates() : ((SurfaceBSpline)timeVariantShapes.get((int) (internal+i))).evaluate(u, v).getCoordinates();
+		double [] weights = getTimeWeights(t);
+		for (int i = 0; i < weights.length; i++){
+			if (weights[i] == 0) continue;
+			double [] loc = ((SurfaceBSpline)timeVariantShapes.get(i)).evaluate(u, v).getCoordinates();
 			for (int j = 0; j < loc.length; j++){
 				p[j] += (loc[j] * weights[i]);
-				//p[j] = loc[j];
 			}
 		}
-		return new PointND(p);
+		return p;
+	}
+
+	/**
+	 * Computes the weight of each state at time t using uniform cubic B-splines. The time interval [0,1] is
+	 * mapped linearly to the states 0 to n-1. Times outside of this interval are clamped. The states are
+	 * extrapolated linearly by one state on both ends such that t=0 and t=1 yield exactly the first and the
+	 * last state.
+	 * @param t the time
+	 * @return the weights, one per state
+	 * @see #getTimePaddedControlPoints()
+	 */
+	protected double [] getTimeWeights(double t){
+		int n = timeVariantShapes.size();
+		double [] revan = new double [n];
+		if (n == 1) {
+			revan[0] = 1;
+			return revan;
+		}
+		double internal = Math.min(1, Math.max(0, t)) * (n - 1);
+		int index = (int) Math.floor(internal);
+		double [] weights = UniformCubicBSpline.getWeights(internal - index);
+		for (int i = 0; i < 4; i++){
+			int state = index - 1 + i;
+			if (state < 0) {
+				revan[0] += 2 * weights[i];
+				revan[1] -= weights[i];
+			} else if (state == n) {
+				revan[n-1] += 2 * weights[i];
+				revan[n-2] -= weights[i];
+			} else if (state < n) {
+				revan[state] += weights[i];
+			} // state n+1 is only reached at t=1 where its weight is 0.
+		}
+		return revan;
+	}
+
+	/**
+	 * Returns the control points of all states with one linearly extrapolated state added on both ends. This
+	 * is the layout that is expected by the time variant kernels in bspline.cl.
+	 * @return the control points of n+2 states
+	 * @see #getTimeWeights(double)
+	 */
+	protected ArrayList<ArrayList<PointND>> getTimePaddedControlPoints(){
+		int n = timeVariantShapes.size();
+		ArrayList<ArrayList<PointND>> revan = new ArrayList<ArrayList<PointND>>();
+		revan.add(extrapolate(getControlPoints(0), getControlPoints(Math.min(1, n - 1))));
+		for (int i = 0; i < n; i++){
+			revan.add(getControlPoints(i));
+		}
+		revan.add(extrapolate(getControlPoints(n - 1), getControlPoints(Math.max(0, n - 2))));
+		return revan;
+	}
+
+	private static ArrayList<PointND> extrapolate(ArrayList<PointND> border, ArrayList<PointND> inner){
+		ArrayList<PointND> revan = new ArrayList<PointND>();
+		for (int i = 0; i < border.size(); i++){
+			double [] point = new double [border.get(i).getDimension()];
+			for (int j = 0; j < point.length; j++){
+				point[j] = 2 * border.get(i).get(j) - inner.get(i).get(j);
+			}
+			revan.add(new PointND(point));
+		}
+		return revan;
 	}
 
 	@Deprecated

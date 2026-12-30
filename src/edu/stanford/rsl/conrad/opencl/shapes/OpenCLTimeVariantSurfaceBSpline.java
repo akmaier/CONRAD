@@ -38,11 +38,12 @@ public class OpenCLTimeVariantSurfaceBSpline extends TimeVariantSurfaceBSpline i
 	}
 
 	protected void handleControlPoints() {
-		int size = this.timeVariantShapes.size() * this.timeVariantShapes.get(0).getControlPoints().size();
+		ArrayList<ArrayList<PointND>> states = getTimePaddedControlPoints();
+		int size = states.size() * this.timeVariantShapes.get(0).getControlPoints().size();
 		//int count = 0;
 		this.controlPoints = context.createFloatBuffer(size*3, Mem.READ_ONLY);
-		for (int j = 0; j < timeVariantShapes.size(); j++){
-			ArrayList<PointND> controlPoints = timeVariantShapes.get(j).getControlPoints();
+		for (int j = 0; j < states.size(); j++){
+			ArrayList<PointND> controlPoints = states.get(j);
 			for(int i=0;i<controlPoints.size();i++) {
 				this.controlPoints.getBuffer().put((float)controlPoints.get(i).get(0));
 				this.controlPoints.getBuffer().put((float)controlPoints.get(i).get(1));

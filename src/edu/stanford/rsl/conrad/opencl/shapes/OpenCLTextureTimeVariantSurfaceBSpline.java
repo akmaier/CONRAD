@@ -33,11 +33,12 @@ public class OpenCLTextureTimeVariantSurfaceBSpline extends
 	}
 
 	protected void handleControlPoints(){
-		int size = this.timeVariantShapes.size() * this.timeVariantShapes.get(0).getControlPoints().size();
+		ArrayList<ArrayList<PointND>> states = getTimePaddedControlPoints();
+		int size = states.size() * this.timeVariantShapes.get(0).getControlPoints().size();
 		//int count = 0;
 		this.controlPoints = context.createFloatBuffer(size*4, Mem.READ_ONLY);
-		for (int j = 0; j < timeVariantShapes.size(); j++){
-			ArrayList<PointND> controlPoints = timeVariantShapes.get(j).getControlPoints();
+		for (int j = 0; j < states.size(); j++){
+			ArrayList<PointND> controlPoints = states.get(j);
 			for(int i=0;i<controlPoints.size();i++) {
 				this.controlPoints.getBuffer().put((float)controlPoints.get(i).get(0));
 				this.controlPoints.getBuffer().put((float)controlPoints.get(i).get(1));
@@ -49,7 +50,7 @@ public class OpenCLTextureTimeVariantSurfaceBSpline extends
 		//System.out.println(size + " " + count);
 		this.controlPoints.getBuffer().rewind();	
 		
-		texture = context.createImage3d(this.controlPoints.getBuffer(), this.timeVariantShapes.get(0).getVKnots().getLen()-4, this.timeVariantShapes.get(0).getUKnots().getLen()-4, this.timeVariantShapes.size(), new CLImageFormat(CLImageFormat.ChannelOrder.RGBA, CLImageFormat.ChannelType.FLOAT), CLMemory.Mem.READ_ONLY);
+		texture = context.createImage3d(this.controlPoints.getBuffer(), this.timeVariantShapes.get(0).getVKnots().getLen()-4, this.timeVariantShapes.get(0).getUKnots().getLen()-4, states.size(), new CLImageFormat(CLImageFormat.ChannelOrder.RGBA, CLImageFormat.ChannelType.FLOAT), CLMemory.Mem.READ_ONLY);
 		device.createCommandQueue().putWriteImage(texture, true).finish().release();
 	}
 	

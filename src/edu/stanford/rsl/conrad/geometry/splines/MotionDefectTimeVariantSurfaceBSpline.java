@@ -129,73 +129,19 @@ TimeVariantSurfaceBSpline {
 	}
 
 	public PointND evaluate(double u, double v, double t){
-		double [] p = new double [timeVariantShapes.get(0).getControlPoints().get(0).getDimension()];
-
-		double internal = ((t * timeSpline.getKnots().length) -3.0);
-		int numPts = timeSpline.getControlPoints().size();
-		double step = internal- Math.floor(internal);
-
-		PointND result = null;
-
-		if (insideDefect(new PointND(u,v))){
-			PointND pointNotMoving = ((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v);
-
-			if (phaseShift != 0){
-				t-=phaseShift;
-				t = t%1.0;
-				internal = ((t * timeSpline.getKnots().length) -3.0);
-				double [] weights = UniformCubicBSpline.getWeights(step);
-				double [] p2 = new double [timeVariantShapes.get(0).getControlPoints().get(0).getDimension()];
-				for (int i=0;i<4;i++){
-					double [] loc = (internal+i < 0)? 
-							((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v).getCoordinates()
-							: (internal+i>=numPts)? 
-									((SurfaceBSpline)timeVariantShapes.get(numPts-1)).evaluate(u, v).getCoordinates() 
-									: ((SurfaceBSpline)timeVariantShapes.get((int) (internal+i))).evaluate(u, v).getCoordinates();
-									for (int j = 0; j < loc.length; j++){
-										p2[j] += (loc[j] * weights[i]);
-									}
-				}
-				pointNotMoving = new PointND(p2);
-			}
-
-			// Unbewegte Punkt p_u
-
-			double weight = interpolateWeight(new PointND(u,v));
-			double [] weights = UniformCubicBSpline.getWeights(step);
-			for (int i=0;i<4;i++){
-				double [] loc = (internal+i < 0)? 
-						((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v).getCoordinates()
-						: (internal+i>=numPts)? 
-								((SurfaceBSpline)timeVariantShapes.get(numPts-1)).evaluate(u, v).getCoordinates() 
-								: ((SurfaceBSpline)timeVariantShapes.get((int) (internal+i))).evaluate(u, v).getCoordinates();
-								for (int j = 0; j < loc.length; j++){
-									p[j] += (loc[j] * weights[i]);
-								}
-			}
-			PointND pointMoving = new PointND(p);
-			pointMoving.getAbstractVector().multiplyBy(1-weight);
-			pointNotMoving .getAbstractVector().multiplyBy(weight);
-			pointNotMoving.getAbstractVector().add(pointMoving.getAbstractVector());
-			result = pointNotMoving;
-		} else {
-			// Bewegte Punkt p_b
-			double [] weights = UniformCubicBSpline.getWeights(step);
-			for (int i=0;i<4;i++){
-				double [] loc = (internal+i < 0)? 
-						((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v).getCoordinates()
-						: (internal+i>=numPts)? 
-								((SurfaceBSpline)timeVariantShapes.get(numPts-1)).evaluate(u, v).getCoordinates() 
-								: ((SurfaceBSpline)timeVariantShapes.get((int) (internal+i))).evaluate(u, v).getCoordinates();
-								for (int j = 0; j < loc.length; j++){
-									p[j] += (loc[j] * weights[i]);
-								}
-			}
-			PointND pointMoving = new PointND(p);
-			result = pointMoving;
+		PointND pointMoving = new PointND(evaluateStates(u, v, t));
+		if (!insideDefect(new PointND(u,v))){
+			return pointMoving;
 		}
-
-		return result;
+		PointND pointNotMoving = ((SurfaceBSpline)timeVariantShapes.get(0)).evaluate(u, v);
+		if (phaseShift != 0){
+			pointNotMoving = new PointND(evaluateStates(u, v, (t - phaseShift) % 1.0));
+		}
+		double weight = interpolateWeight(new PointND(u,v));
+		pointMoving.getAbstractVector().multiplyBy(1-weight);
+		pointNotMoving.getAbstractVector().multiplyBy(weight);
+		pointNotMoving.getAbstractVector().add(pointMoving.getAbstractVector());
+		return pointNotMoving;
 	}
 
 	public void setSamplingStep(double samplingStep) {
