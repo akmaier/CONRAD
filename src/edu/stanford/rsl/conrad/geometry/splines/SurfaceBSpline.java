@@ -130,29 +130,41 @@ public class SurfaceBSpline extends AbstractSurface  {
 		generateBoundingPlanes();
 	}
 	
-	protected boolean checkPointsClockwise(PointND a, PointND b, PointND center)
-	{
-		/*
-		 * after: http://stackoverflow.com/questions/6989100/sort-points-in-clockwise-order
-		 */
-	    if (a.get(0) >= 0 && b.get(0) < 0)
-	        return true;
-	    if (a.get(0) == 0 && b.get(0) == 0)
-	        return a.get(1) > b.get(1);
+	/**
+	 * Computes the signed volume that is enclosed by the control points. The control points form rings of
+	 * numberOfVPoints points each. Both ends are closed with a fan of triangles around the center of the ring.
+	 * @return the volume. It is positive, if the normals (dS/du x dS/dv) point to the outside.
+	 */
+	private double computeSignedVolume(){
+		if (dimension < 3 || numberOfUPoints < 2) return 0;
+		int last = (numberOfUPoints - 1) * numberOfVPoints;
+		// use a local origin for numerical accuracy
+		SimpleVector origin = points.get(0).getAbstractVector();
+		SimpleVector [] p = new SimpleVector[points.size()];
+		SimpleVector firstCenter = new SimpleVector(3);
+		SimpleVector lastCenter = new SimpleVector(3);
+		for (int i = 0; i < p.length; i++){
+			p[i] = SimpleOperators.subtract(points.get(i).getAbstractVector(), origin);
+			if (i < numberOfVPoints) firstCenter.add(p[i].dividedBy(numberOfVPoints));
+			if (i >= last) lastCenter.add(p[i].dividedBy(numberOfVPoints));
+		}
+		double volume = 0;
+		for (int j = 0; j < numberOfVPoints; j++){
+			int next = (j + 1) % numberOfVPoints;
+			for (int i = 0; i < last; i += numberOfVPoints){
+				volume += tripleProduct(p[i+j], p[i+numberOfVPoints+j], p[i+next]);
+				volume += tripleProduct(p[i+numberOfVPoints+j], p[i+numberOfVPoints+next], p[i+next]);
+			}
+			volume += tripleProduct(firstCenter, p[j], p[next]);
+			volume += tripleProduct(lastCenter, p[last+next], p[last+j]);
+		}
+		return volume / 6;
+	}
 
-	    // compute the cross product of vectors (center -> a) x (center -> b)
-	    double det = ((a.get(0)-center.get(0)) * (b.get(1)-center.get(1)) - (b.get(0) - center.get(0)) * (a.get(1) - center.get(1)));
-	    if (det < 0) {
-	        return true;
-	    } else if (det > 0) {
-	        return false;
-	    }
-
-	    // points a and b are on the same line from the center
-	    // check which point is closer to the center
-	    double d1 = (a.get(0)-center.get(0)) * (a.get(0)-center.get(0)) + (a.get(1)-center.get(1)) * (a.get(1)-center.get(1));
-	    double d2 = (b.get(0)-center.get(0)) * (b.get(0)-center.get(0)) + (b.get(1)-center.get(1)) * (b.get(1)-center.get(1));
-	    return d1 > d2;
+	private static double tripleProduct(SimpleVector a, SimpleVector b, SimpleVector c){
+		return a.getElement(0) * (b.getElement(1) * c.getElement(2) - b.getElement(2) * c.getElement(1))
+				+ a.getElement(1) * (b.getElement(2) * c.getElement(0) - b.getElement(0) * c.getElement(2))
+				+ a.getElement(2) * (b.getElement(0) * c.getElement(1) - b.getElement(1) * c.getElement(0));
 	}
 	
 	/**
@@ -167,44 +179,9 @@ public class SurfaceBSpline extends AbstractSurface  {
 		this.uKnots = uKnots;
 		this.vKnots = vKnots;
 		init();
-		
-/*		// Determination of spline orientation (increasing u,v clockwise or counterclockwise)
-		// assumption: splines are slice by slice
-		PointND center = new PointND(0,0,0);
-		for (PointND p: points) {
-			for (int d=0; d < 3; d++) center.set(d, p.get(d) / (double) points.size() + center.get(d));
-		}
-		int clockwisePoints=0;
-		for (int i=0; i < points.size()-1;i++) {
-			// actually incorrect calculation, checkPointsClockwise() only compares x,y coordinates
-			// works for heart splines (by chance?)
-			if (checkPointsClockwise(points.get(i), points.get(i+1), center))
-				clockwisePoints++;
-			else 
-				clockwisePoints--;
-		}
-		clockwise = clockwisePoints > 0; // TODO: does not work for artery trees, nonconvex shapes
-*/		
+
 		// Determination of spline orientation (increasing u,v clockwise or counterclockwise)
-		// assumption: splines are slice by slice with increasing z
-		int clockwisePoints=0;
-		for (int i=0; i < numberOfUPoints; i++) {
-			PointND center = new PointND(0,0,0);
-			int point_index = 0;
-			for (int j=0; j < numberOfVPoints; j++) {
-				point_index = i*numberOfVPoints+j;
-				for (int d=0; d < 3; d++) center.set(d, points.get(point_index).get(d) / (double) numberOfVPoints + center.get(d));
-			}
-			for (int j=0; j < numberOfVPoints-1; j++) {
-				point_index = i*numberOfVPoints+j;
-				if (checkPointsClockwise(points.get(point_index), points.get(point_index+1), center))
-					clockwisePoints++;
-				else 
-					clockwisePoints--;
-			}
-		}
-		clockwise = clockwisePoints > 0;
-		//System.out.println("Clockwisepoints " +clockwisePoints+ " for a total of "+points.size());
+		clockwise = computeSignedVolume() < 0;
 	}
 
 	/**
